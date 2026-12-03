@@ -1,122 +1,112 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+/*
+Purpose: Manage weather requests and application states.
+Display a compact search at the top right and the weather overview below.
+*/
+
+import { useEffect, useState } from 'react';
+import SearchForm from './components/SearchForm.jsx';
+import WeatherCard from './components/WeatherCard.jsx';
+import { getWeather } from './services/weatherService.js';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [search, setSearch] = useState({ city: 'Toronto' });
+  const [weather, setWeather] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Load weather initially and whenever a search is submitted.
+  useEffect(() => {
+    const subscription = getWeather(search.city).subscribe({
+      next: (data) => {
+        setWeather(data);
+        setError('');
+        setLoading(false);
+      },
+
+      error: (requestError) => {
+        setWeather(null);
+        setError(
+          requestError.message || 'Unable to connect. Please try again.'
+        );
+        setLoading(false);
+      },
+    });
+
+    // Cancel the subscription before another request or when unmounting.
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [search]);
+
+  // Validate the search and request weather for the entered city.
+  function handleSearch(city) {
+    const trimmedCity = city.trim();
+
+    if (!trimmedCity) {
+      setError('Please enter a city name.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setWeather(null);
+    setSearch({ city: trimmedCity });
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <main className="app">
+      {/* Keep branding on the left and a small search on the right. */}
+      <header className="app-header">
+        <div className="brand-block">
+          <div className="brand">
+            <span className="brand-icon" aria-hidden="true">
+              ☀
+            </span>
+
+            <span>City Weather</span>
+          </div>
+
+          <p className="course-label">COMP3123 · Lab Test 2</p>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+
+        <SearchForm onSearch={handleSearch} loading={loading} />
+      </header>
+
+      <section className="intro">
+        <h1>
+          Weather <strong>Forecast</strong>
+        </h1>
+      </section>
+
+      {loading && (
+        <div className="status-message" role="status">
+          Loading weather...
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+      )}
+
+      {error && (
+        <div className="error-message" role="alert">
+          {error}
+        </div>
+      )}
+
+      {/* The weather component contains both columns and the forecast. */}
+      {!loading && weather && <WeatherCard weather={weather} />}
+
+      <footer className="app-footer">
+        <p>Jenifa Joseph · 101571040</p>
+
+        <a
+          href="https://openweathermap.org/"
+          target="_blank"
+          rel="noreferrer"
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          Weather data by OpenWeather
+        </a>
+      </footer>
+    </main>
+  );
 }
 
-export default App
+export default App;
