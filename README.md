@@ -157,7 +157,7 @@ When deploying your own copy, add your OpenWeatherMap API key to the Vercel proj
 
 ## Screenshots
 
-### Toronto
+### Toronto, Canada
 
 The deployed application showing current weather and the five-day forecast for Toronto.
 
